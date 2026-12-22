@@ -1119,6 +1119,11 @@ class TcpIntake(doing.Doer):
         malformed initial body closes its connection; incomplete bodies wait.
         No connection toggles the shared enabled KRAM policy.
         """
+        # hio removes failed connections itself, and a new one may reuse the address.
+        for address, (remoter, _) in list(self.sessions.items()):
+            if self.server.ixes.get(address) is not remoter:
+                self.sessions.pop(address)[1].close()
+
         for address, remoter in list(self.server.ixes.items()):
             if address not in self.sessions and remoter.rxbs:
                 try:
@@ -1131,10 +1136,10 @@ class TcpIntake(doing.Doer):
                     self.server.removeIx(address)
                     continue
                 parser = self.context._parser(version, stream=True)
-                self.sessions[address] = parser.parsator(ims=remoter.rxbs,
-                    framed=False, processive=True, local=False)
+                self.sessions[address] = (remoter, parser.parsator(ims=remoter.rxbs,
+                    framed=False, processive=True, local=False))
             if address in self.sessions:
-                next(self.sessions[address])
+                next(self.sessions[address][1])
             if remoter.cutoff or remoter.tymeout > 0 and remoter.tymer.expired:
                 self._close(address)
         return False
@@ -1151,8 +1156,8 @@ class TcpIntake(doing.Doer):
 
         Cancel parsing before removing its connection so one malformed/disconnected
         stream cannot retain state or interfere with another remoter's evidence."""
-        if (session := self.sessions.pop(address, None)) is not None:
-            session.close()
+        if (entry := self.sessions.pop(address, None)) is not None:
+            entry[1].close()
         if address in self.server.ixes:
             self.server.removeIx(address)
 

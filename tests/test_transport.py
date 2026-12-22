@@ -9,6 +9,7 @@ import socket
 import subprocess
 import threading
 import time
+from types import SimpleNamespace
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from uuid import uuid4
@@ -24,6 +25,8 @@ from keri import Vrsn_2_0
 from keri.acdc import acdcmap, grant
 from keri.app.habbing import openHby
 from keri.core import Diger, Number, messagize
+from keri.core.eventing import Kevery
+from keri.core.parsing import Parser
 
 
 SERVER_TLS = Path(__file__).with_name('tls') / 'server.pem'
@@ -139,6 +142,39 @@ def test_tcp_fragmented_consecutive_and_malformed_connections_are_isolated():
                 client.close()
             raw.close()
             hook.close()
+
+
+def intakeOver(hby):
+    """Return a TcpIntake over an in-memory connection table and hby's evidence."""
+    def parser(version, stream):
+        return Parser(framed=False, kvy=Kevery(db=hby.db, local=False), version=version)
+
+    return TcpIntake(SimpleNamespace(_parser=parser), SimpleNamespace(ixes={}))
+
+
+def remoterWith(stream):
+    """Return an open in-memory connection holding stream."""
+    return SimpleNamespace(rxbs=bytearray(stream), cutoff=False, tymeout=0.0)
+
+
+def test_tcp_intake_gives_a_reused_address_its_own_parser():
+    """hio may drop a failed connection before the same peer address returns."""
+    with (openHby(name='reuse-source', version=Vrsn_2_0) as source,
+          openHby(name='reuse-reader', version=Vrsn_2_0) as reader):
+        issuer = source.makeHab(name='issuer')
+        stream = issuer.replay(gvrsn=Vrsn_2_0)
+        intake = intakeOver(reader)
+        intake.server.ixes['peer'] = remoterWith(stream[:-1])
+        intake.recur(0.0)
+        assert issuer.pre not in reader.db.kevers
+
+        intake.server.ixes['peer'] = remoterWith(stream)
+        intake.recur(0.0)
+        assert issuer.pre in reader.db.kevers
+
+        intake.server.ixes.clear()
+        intake.recur(0.0)
+        assert intake.sessions == {}
 
 
 def freePort():
