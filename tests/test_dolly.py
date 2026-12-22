@@ -45,7 +45,7 @@ def observerTrust(url, *, cafilepath=SERVER_TLS, certedhost=None):
 def tlsServer(app, certificate=SERVER_TLS):
     """Open an HIO HTTPS server with the repository's one-way TLS fixture."""
     servant = tcp.ServerTls(host='127.0.0.1', port=0, keypath=str(certificate),
-                            certpath=str(certificate), certify=ssl.CERT_NONE)
+                            certpath=str(certificate), certify=ssl.CERT_NONE, tymeout=30.0)
     server = http.Server(servant=servant, app=app)
     assert server.reopen()
     server.servant.eha = server.servant.ha
@@ -87,7 +87,7 @@ def test_empty_grant_is_non_reportable_and_later_grants_report_after_reopen(tmp_
 
     app = falcon.App()
     app.add_route('/hook', Hook())
-    server = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0)), app=app)
+    server = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0), tymeout=30.0), app=app)
     assert server.reopen()
     server.servant.eha = server.servant.ha
     url = f'http://127.0.0.1:{server.servant.ha[1]}/hook'
@@ -295,7 +295,7 @@ def test_dolly_independent_schema_http_arrival_preserves_disclosure(tmp_path, ar
 
     hookApp = falcon.App()
     hookApp.add_route('/hook', Hook())
-    server = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0)), app=hookApp)
+    server = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0), tymeout=30.0), app=hookApp)
     assert server.reopen()
     server.servant.eha = server.servant.ha
     webhook = f'http://127.0.0.1:{server.servant.ha[1]}/hook'
@@ -569,7 +569,7 @@ def test_observer_worker_survives_wrong_ca_or_hostname(cafilepath, certedhost):
     sourceApp.add_route('/', Source())
     hookApp.add_route('/hook', Hook())
     server = tlsServer(sourceApp)
-    hook = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0)), app=hookApp)
+    hook = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0), tymeout=30.0), app=hookApp)
     assert hook.reopen()
     hook.servant.eha = hook.servant.ha
     try:
@@ -714,10 +714,10 @@ def test_acdc_v2_partial_full_grants_observer_acquisition_and_real_webhooks(bind
         hookApp.add_route('/hook', Hook())
         servers = [
             http.Server(servant=tcp.ServerTls(host='127.0.0.1', port=0,
-                keypath=str(SERVER_TLS), certpath=str(SERVER_TLS), certify=ssl.CERT_NONE), app=reg.app),
+                keypath=str(SERVER_TLS), certpath=str(SERVER_TLS), certify=ssl.CERT_NONE, tymeout=30.0), app=reg.app),
             http.Server(servant=tcp.ServerTls(host='127.0.0.1', port=0,
-                keypath=str(SERVER_TLS), certpath=str(SERVER_TLS), certify=ssl.CERT_NONE), app=obs.app),
-            http.Server(servant=tcp.Server(ha=('127.0.0.1', 0)), app=hookApp),
+                keypath=str(SERVER_TLS), certpath=str(SERVER_TLS), certify=ssl.CERT_NONE, tymeout=30.0), app=obs.app),
+            http.Server(servant=tcp.Server(ha=('127.0.0.1', 0), tymeout=30.0), app=hookApp),
         ]
         dolly = client = rawServer = None
         try:
@@ -737,7 +737,7 @@ def test_acdc_v2_partial_full_grants_observer_acquisition_and_real_webhooks(bind
                 fields={'status': 'a/status/value', 'private': 'a/private/value', 'note': 'a/note/value'},
                 required=['status'], observer=observerTrust(urls[1], certedhost='localhost'),
                 webhook=urls[2] + 'hook')
-            ingress = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0)), app=dolly.app)
+            ingress = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0), tymeout=30.0), app=dolly.app)
             assert ingress.reopen()
             ingress.servant.eha = ingress.servant.ha
             servers.append(ingress)
@@ -748,7 +748,7 @@ def test_acdc_v2_partial_full_grants_observer_acquisition_and_real_webhooks(bind
                 grants.append(exn)
                 stream.extend(exn.raw + atc)
             if transport == 'tcp':
-                rawServer = tcp.Server(ha=('127.0.0.1', 0))
+                rawServer = tcp.Server(ha=('127.0.0.1', 0), tymeout=0.0)
                 assert rawServer.reopen()
                 rawServer.eha = rawServer.ha
                 client = tcp.Client(ha=rawServer.ha)
@@ -1016,11 +1016,11 @@ def test_two_node_chain_declared_presentation_registry_and_full_ipex_over_http(c
         hookApp.add_route('/hook', Hook())
         servers = [
             http.Server(servant=tcp.ServerTls(host='127.0.0.1', port=0,
-                keypath=str(SERVER_TLS), certpath=str(SERVER_TLS), certify=ssl.CERT_NONE), app=reg.app),
+                keypath=str(SERVER_TLS), certpath=str(SERVER_TLS), certify=ssl.CERT_NONE, tymeout=30.0), app=reg.app),
             http.Server(servant=tcp.ServerTls(host='127.0.0.1', port=0,
-                keypath=str(SERVER_TLS), certpath=str(SERVER_TLS), certify=ssl.CERT_NONE), app=obs.app),
-            http.Server(servant=tcp.Server(ha=('127.0.0.1', 0)), app=holderApp),
-            http.Server(servant=tcp.Server(ha=('127.0.0.1', 0)), app=hookApp),
+                keypath=str(SERVER_TLS), certpath=str(SERVER_TLS), certify=ssl.CERT_NONE, tymeout=30.0), app=obs.app),
+            http.Server(servant=tcp.Server(ha=('127.0.0.1', 0), tymeout=30.0), app=holderApp),
+            http.Server(servant=tcp.Server(ha=('127.0.0.1', 0), tymeout=30.0), app=hookApp),
         ]
         dolly, clients = None, []
         try:
@@ -1043,7 +1043,7 @@ def test_two_node_chain_declared_presentation_registry_and_full_ipex_over_http(c
                 schemas=[full.schema['$id']], fields={'entitlement': 'a/entitlement/value',
                     'private': 'a/private/value'}, required=['entitlement'],
                 observer=observerTrust(urls[1], certedhost='localhost'), webhook=urls[3] + 'hook')
-            ingress = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0)), app=dolly.app)
+            ingress = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0), tymeout=30.0), app=dolly.app)
             assert ingress.reopen()
             ingress.servant.eha = ingress.servant.ha
             servers.append(ingress)

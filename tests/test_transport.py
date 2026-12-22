@@ -82,8 +82,8 @@ def test_tcp_fragmented_consecutive_and_malformed_connections_are_isolated():
 
     app = falcon.App()
     app.add_route('/hook', Hook())
-    hook = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0)), app=app)
-    raw = tcp.Server(ha=('127.0.0.1', 0))
+    hook = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0), tymeout=30.0), app=app)
+    raw = tcp.Server(ha=('127.0.0.1', 0), tymeout=0.0)
     assert hook.reopen() and raw.reopen()
     hook.servant.eha, raw.eha = hook.servant.ha, raw.ha
     clients = [tcp.Client(ha=raw.ha) for _ in range(3)]

@@ -58,7 +58,7 @@ def test_retained_grant_opaque_successor_stays_historical_and_pending(tmp_path, 
 
     app = falcon.App()
     app.add_route('/hook', Hook())
-    server = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0)), app=app)
+    server = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0), tymeout=30.0), app=app)
     assert server.reopen()
     server.servant.eha = server.servant.ha
     hook = f'http://127.0.0.1:{server.servant.ha[1]}/hook'
@@ -189,7 +189,7 @@ def test_historical_bound_graph_inspection_is_not_current_reporting(tmp_path):
 
     app = falcon.App()
     app.add_route('/hook', Hook())
-    server = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0)), app=app)
+    server = http.Server(servant=tcp.Server(ha=('127.0.0.1', 0), tymeout=30.0), app=app)
     assert server.reopen()
     server.servant.eha = server.servant.ha
     hook = f'http://127.0.0.1:{server.servant.ha[1]}/hook'

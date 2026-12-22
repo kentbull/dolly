@@ -787,9 +787,8 @@ class Context(doing.DoDoer):
                 if self.tyme >= deadline:
                     return False
                 yield self.tock
-            return all(not isinstance(messenger, agenting.HTTPStreamMessenger)
-                or messenger.rep is not None and 200 <= messenger.rep.status < 300
-                for messenger in poster.messagers)
+            return not any(isinstance(messenger, agenting.HTTPStreamMessenger)
+                           and messenger.failed for messenger in poster.messagers)
         except (OSError, ValueError, ValidationError):
             return False
         finally:
@@ -1184,7 +1183,8 @@ def setup(hby, hab, *, host='127.0.0.1', port=6644, tcpPort=None,
                                   keypath=keypath, certpath=certpath, cafilepath=cafilepath)
         doers.append(http.ServerDoer(server=server))
     if tcpPort is not None:
-        server = tcp.Server(ha=(host, tcpPort))
+        # KERI streams stay open between messages, so idle connections do not expire.
+        server = tcp.Server(ha=(host, tcpPort), tymeout=0.0)
         if not server.reopen():
             raise OSError('cannot open Dolly TCP listener')
         server.eha = server.ha

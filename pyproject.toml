@@ -9,7 +9,7 @@ description = "Direct KERI credential reporting and historical evidence inspecti
 requires-python = ">=3.14,<3.15"
 license = "Apache-2.0"
 readme = "README.md"
-dependencies = ["keri @ git+https://github.com/kentbull/keripy.git@54cf0a04a6206489795a3f3f46b14107c1b26f13"]
+dependencies = ["keri @ git+https://github.com/kentbull/keripy.git@b602a59665e0e8cea86d54dbfce22adc044b26a4"]
 
 [project.scripts]
 dolly = "dolly.cli:main"
@@ -18,8 +18,8 @@ dolly = "dolly.cli:main"
 test = [
     "pytest==9.1.1",
     "ruff==0.15.4",
-    "kf-registrar @ git+https://github.com/kentbull/kf-registrar.git@d51327a90dac9203db35d6ed1f1441d72a40f2ec",
-    "kf-observer @ git+https://github.com/kentbull/kf-observer.git@814890d3a7e692bb0b927a03b5835ad36ba4458b",
+    "kf-registrar @ git+https://github.com/kentbull/kf-registrar.git@a9fee0fa03c54b4bda4e63c0f54e32880b9f5a66",
+    "kf-observer @ git+https://github.com/kentbull/kf-observer.git@11ad2fd0b86e221edd808af0f010ce0bc8fab538",
 ]
 
 [tool.setuptools.packages.find]
